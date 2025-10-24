@@ -1,7 +1,12 @@
-import { openai } from "@ai-sdk/openai";
+import { createOpenAI } from "@ai-sdk/openai";
 import { Agent } from "@mastra/core/agent";
 import { Memory } from "@mastra/memory";
 import { sharedPostgresStorage } from "../storage";
+
+const openai = createOpenAI({
+  baseURL: process.env.OPENAI_BASE_URL || undefined,
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 /**
  * AI News Agent
@@ -39,7 +44,7 @@ export const aiNewsAgent = new Agent({
     - Technology trends and developments
   `,
   
-  model: openai("gpt-4o"),
+  model: openai.responses("gpt-4o"),
   
   memory: new Memory({
     options: {

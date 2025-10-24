@@ -1,4 +1,4 @@
-import { createStep, createWorkflow } from "@mastra/core/workflows";
+import { createStep, createWorkflow } from "../inngest";
 import { z } from "zod";
 import { RuntimeContext } from "@mastra/core/di";
 import { aiNewsAgent } from "../agents/aiNewsAgent";
@@ -17,7 +17,7 @@ const fetchNewsStep = createStep({
   description: "Fetches the latest AI news from multiple sources",
   
   inputSchema: z.object({
-    trigger: z.string().optional(),
+    trigger: z.string().optional().default("cron"),
   }),
   
   outputSchema: z.object({
