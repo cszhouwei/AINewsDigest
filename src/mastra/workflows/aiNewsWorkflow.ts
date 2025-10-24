@@ -5,8 +5,16 @@ import { aiNewsAgent } from "../agents/aiNewsAgent";
 import { fetchAiNewsTool } from "../tools/fetchAiNews";
 import { generateAiImageTool } from "../tools/generateAiImage";
 import { sendTelegramMessageTool } from "../tools/sendTelegramMessage";
+import { generateText } from "ai";
+import { createOpenAI } from "@ai-sdk/openai";
 
 const runtimeContext = new RuntimeContext();
+
+// Create OpenAI instance for direct API calls
+const openai = createOpenAI({
+  baseURL: process.env.OPENAI_BASE_URL || undefined,
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 /**
  * Step 1: Fetch AI News
@@ -98,14 +106,21 @@ Please provide a concise summary of these top 5 AI news stories. For each story:
 
 Format the summary in a way that's easy to read in a Telegram message. Use Markdown formatting. Keep it engaging and informative.`;
     
-    logger?.info('📝 [SummarizeNewsStep] Calling AI agent to generate summary...');
+    logger?.info('📝 [SummarizeNewsStep] Calling OpenAI to generate summary...');
     
-    const { text } = await aiNewsAgent.generate([
-      { role: "user", content: prompt },
-    ], {
-      resourceId: "ai-news-bot",
-      threadId: `daily-news-${new Date().toISOString().split('T')[0]}`,
-      maxSteps: 5,
+    // Use AI SDK directly to avoid streaming compatibility issues
+    const { text } = await generateText({
+      model: openai('gpt-4o'),
+      messages: [
+        {
+          role: 'system',
+          content: 'You are an AI News Assistant, an expert in artificial intelligence, machine learning, and technology news. Provide concise, engaging summaries of AI news articles.'
+        },
+        {
+          role: 'user',
+          content: prompt
+        }
+      ],
     });
     
     logger?.info('✅ [SummarizeNewsStep] Summary generated', { 
