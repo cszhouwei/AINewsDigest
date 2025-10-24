@@ -8,9 +8,15 @@ import { NonRetriableError } from "inngest";
 import { z } from "zod";
 
 import { sharedPostgresStorage } from "./storage";
-import { inngest, inngestServe } from "./inngest";
+import { inngest, inngestServe, registerCronWorkflow } from "./inngest";
 import { exampleWorkflow } from "./workflows/exampleWorkflow";
 import { exampleAgent } from "./agents/exampleAgent";
+import { aiNewsAgent } from "./agents/aiNewsAgent";
+import { aiNewsWorkflow } from "./workflows/aiNewsWorkflow";
+import { fetchAiNewsTool } from "./tools/fetchAiNews";
+import { generateAiImageTool } from "./tools/generateAiImage";
+import { sendTelegramMessageTool } from "./tools/sendTelegramMessage";
+import { aiNewsTelegramTriggers } from "../triggers/aiNewsTelegramTrigger";
 
 class ProductionPinoLogger extends MastraLogger {
   protected logger: pino.Logger;
@@ -53,17 +59,24 @@ class ProductionPinoLogger extends MastraLogger {
   }
 }
 
+// Register the workflow to run every day at 8 AM
+// The cron expression and timezone can be overridden via environment variables
+registerCronWorkflow(
+  `TZ=${process.env.SCHEDULE_CRON_TIMEZONE || 'America/Los_Angeles'} ${process.env.SCHEDULE_CRON_EXPRESSION || '0 8 * * *'}`,
+  aiNewsWorkflow
+);
+
 export const mastra = new Mastra({
   storage: sharedPostgresStorage,
   // Register your workflows here
-  workflows: {},
+  workflows: { aiNewsWorkflow },
   // Register your agents here
-  agents: {},
+  agents: { aiNewsAgent },
   mcpServers: {
     allTools: new MCPServer({
       name: "allTools",
       version: "1.0.0",
-      tools: {},
+      tools: { fetchAiNewsTool, generateAiImageTool, sendTelegramMessageTool },
     }),
   },
   bundler: {
